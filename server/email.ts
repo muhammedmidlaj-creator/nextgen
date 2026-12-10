@@ -55,7 +55,7 @@ export function resetEmail(name: string, link: string) {
   };
 }
 
-function escapeHtml(value: string): string {
+export function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (char) => {
     switch (char) {
       case '&':
