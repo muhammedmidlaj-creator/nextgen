@@ -136,7 +136,7 @@ export interface AuditInput {
   actorEmail?: string;
   action: string;
   targetType?: string;
-  targetId?: string;
+  targetId?: string | null;
   meta?: unknown;
   ip?: string;
 }
