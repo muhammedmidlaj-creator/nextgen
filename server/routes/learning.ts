@@ -513,7 +513,7 @@ learningRouter.get('/labs', requireAuth, async (req, res, next) => {
 
 learningRouter.get('/labs/:key', requireAuth, async (req, res, next) => {
   try {
-    const lab = findLab(req.params.key);
+    const lab = findLab(String(req.params.key));
     if (!lab) {
       throw new HttpError(404, 'lab_not_found', 'Lab not found.', 'ലാബ് കണ്ടെത്തിയില്ല.');
     }
@@ -529,7 +529,7 @@ learningRouter.get('/labs/:key', requireAuth, async (req, res, next) => {
 
 learningRouter.post('/labs/:key/progress', requireAuth, requireCsrf, async (req, res, next) => {
   try {
-    const lab = findLab(req.params.key);
+    const lab = findLab(String(req.params.key));
     if (!lab) {
       throw new HttpError(404, 'lab_not_found', 'Lab not found.', 'ലാബ് കണ്ടെത്തിയില്ല.');
     }
