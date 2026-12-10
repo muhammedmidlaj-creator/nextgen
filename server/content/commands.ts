@@ -20,6 +20,7 @@ export interface CommandEntry {
 export interface TroubleshootEntry {
   id: string;
   track: 'termux' | 'linux' | 'networking';
+  category?: string;
   symptom: Bilingual;
   cause: Bilingual;
   fix: Bilingual;
