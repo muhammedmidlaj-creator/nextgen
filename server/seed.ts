@@ -192,11 +192,12 @@ export async function seedDatabase(): Promise<SeedReport> {
 }
 
 /** Backfills profile/settings rows for accounts created before those tables existed. */
-export async function backfillUserRows(): Promise<number> {
+export async function backfillUserRows(userId?: string): Promise<number> {
   const users = await all<{ id: string }>(
     `SELECT u.id FROM users u
      LEFT JOIN profiles p ON p.user_id = u.id
-     WHERE p.user_id IS NULL`,
+     WHERE p.user_id IS NULL${userId ? ' AND u.id = ?' : ''}`,
+    userId ? [userId] : [],
   );
   for (const user of users) {
     await run(
