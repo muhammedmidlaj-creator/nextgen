@@ -7,6 +7,7 @@ import { attachUser } from './auth';
 import { closeDb, dbDescription, initDb, scalar } from './db';
 import { originGuard, securityHeaders } from './security';
 import { backfillUserRows, seedDatabase } from './seed';
+import { migrate } from './schema';
 import { HttpError } from './util';
 import { accountRouter } from './routes/account';
 import { adminRouter } from './routes/admin';
@@ -133,6 +134,8 @@ app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
 
 async function start(): Promise<void> {
   await initDb();
+  const applied = await migrate();
+  if (applied.length > 0) console.log(`[mj-cyber-ai] applied migrations: ${applied.join(', ')}`);
   const seed = await seedDatabase();
   const backfilled = await backfillUserRows();
   console.log(
