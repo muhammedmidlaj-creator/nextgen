@@ -442,6 +442,11 @@ export interface ChatTurn {
   content: string;
 }
 
+export interface GenerateImage {
+  mimeType: string;
+  dataUrl: string;
+}
+
 export interface GenerateOptions {
   turns: ChatTurn[];
   language: Language;
@@ -451,6 +456,8 @@ export interface GenerateOptions {
   model: string;
   temperature: number;
   signal?: AbortSignal;
+  /** Screenshots attached to the latest user turn (base64 data URLs). */
+  images?: GenerateImage[];
 }
 
 export type StreamEvent =
@@ -458,14 +465,36 @@ export type StreamEvent =
   | { type: 'done'; model: string; demo: boolean; status: string; promptTokens: number; outputTokens: number }
   | { type: 'error'; messageEn: string; messageMl: string };
 
-function toGeminiContents(turns: ChatTurn[]) {
-  return turns
-    .filter((t) => t.content.trim().length > 0)
-    .slice(-20)
-    .map((turn) => ({
+interface GeminiPart {
+  text?: string;
+  inlineData?: { mimeType: string; data: string };
+}
+
+function imageParts(images: GenerateImage[] | undefined): GeminiPart[] {
+  if (!images || images.length === 0) return [];
+  const parts: GeminiPart[] = [];
+  for (const image of images.slice(0, 3)) {
+    const match = /^data:([^;]+);base64,(.+)$/i.exec(image.dataUrl);
+    if (!match) continue;
+    parts.push({ inlineData: { mimeType: match[1] || image.mimeType, data: match[2] } });
+  }
+  return parts;
+}
+
+function toGeminiContents(turns: ChatTurn[], images?: GenerateImage[]) {
+  const kept = turns.filter((t) => t.content.trim().length > 0).slice(-20);
+  const extras = imageParts(images);
+  return kept.map((turn, index) => {
+    const isLastUser = index === kept.length - 1 && turn.role === 'user';
+    const parts: GeminiPart[] = [{ text: turn.content }];
+    if (isLastUser && extras.length > 0) {
+      parts.push(...extras);
+    }
+    return {
       role: turn.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: turn.content }],
-    }));
+      parts,
+    };
+  });
 }
 
 export async function* generateReply(options: GenerateOptions): AsyncGenerator<StreamEvent> {
@@ -497,7 +526,7 @@ export async function* generateReply(options: GenerateOptions): AsyncGenerator<S
     systemInstruction: {
       parts: [{ text: buildSystemPrompt({ language: options.language, style: options.style, memory: options.memory, mode: options.mode }) }],
     },
-    contents: toGeminiContents(options.turns),
+    contents: toGeminiContents(options.turns, options.images),
     generationConfig: {
       temperature: options.temperature,
       maxOutputTokens: 2048,
