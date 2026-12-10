@@ -95,12 +95,12 @@ export async function run(sql: string, params: unknown[] = []): Promise<{ change
 }
 
 /** Scalar helper (COUNT(*), SUM(...)). Always returns a number. */
-export async function scalar(sql: string, params: unknown[] = []): Promise<number> {
+export async function scalar<T = number>(sql: string, params: unknown[] = []): Promise<T> {
   const row = await one<Record<string, any>>(sql, params);
-  if (!row) return 0;
+  if (!row) return 0 as T;
   const first = Object.values(row)[0];
   const n = Number(first);
-  return Number.isFinite(n) ? n : 0;
+  return (Number.isFinite(n) ? n : 0) as T;
 }
 
 export async function closeDb(): Promise<void> {
