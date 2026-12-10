@@ -1,9 +1,9 @@
 import { Router } from 'express';
-import { hashPassword, requireAuth, requireCsrf, revokeUserSessions } from '../auth';
+import { requireAuth, requireCsrf, revokeUserSessions, verifyPassword } from '../auth';
 import { CSRF_COOKIE } from '../config';
 import { all, one, run } from '../db';
 import { audit, clientIp } from '../security';
-import { HttpError, badRequest, nowIso, oneOf, safeJsonStringify, str, toBoolInt, uid, verifyPasswordless } from '../util';
+import { HttpError, badRequest, nowIso, oneOf, safeJsonStringify, str, toBoolInt, uid } from '../util';
 
 export const accountRouter = Router();
 
@@ -260,7 +260,7 @@ accountRouter.delete('/account', requireAuth, requireCsrf, async (req, res, next
       throw badRequest('confirm_required', 'Type DELETE to confirm.', 'സ്ഥിരീകരിക്കാൻ DELETE എന്ന് ടൈപ്പ് ചെയ്യുക.');
     }
     const row = await one<{ password_hash: string }>(`SELECT password_hash FROM users WHERE id = ?`, [req.user!.id]);
-    const ok = row ? verifyPasswordless(password, row.password_hash) : false;
+    const ok = row ? verifyPassword(password, row.password_hash) : false;
     if (!ok) {
       throw badRequest('wrong_password', 'Password is incorrect.', 'പാസ്‌വേഡ് തെറ്റാണ്.');
     }
@@ -294,4 +294,4 @@ accountRouter.delete('/account', requireAuth, requireCsrf, async (req, res, next
   }
 });
 
-export const accountHelpers = { hashPassword, HttpError };
+export const accountHelpers = { HttpError };
