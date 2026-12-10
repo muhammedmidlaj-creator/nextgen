@@ -226,7 +226,7 @@ chatRouter.post('/conversations', requireAuth, requireCsrf, async (req, res, nex
 
 chatRouter.get('/conversations/:id', requireAuth, async (req, res, next) => {
   try {
-    const conversation = await ownedConversation(req.user!.id, req.params.id);
+    const conversation = await ownedConversation(req.user!.id, String(req.params.id));
     const messages = await all<MessageRow>(
       `SELECT id, conversation_id, role, content, attachments, model, is_demo, created_at
        FROM messages WHERE conversation_id = ? ORDER BY created_at ASC, rowid ASC LIMIT 500`,
@@ -240,7 +240,7 @@ chatRouter.get('/conversations/:id', requireAuth, async (req, res, next) => {
 
 chatRouter.patch('/conversations/:id', requireAuth, requireCsrf, async (req, res, next) => {
   try {
-    const conversation = await ownedConversation(req.user!.id, req.params.id);
+    const conversation = await ownedConversation(req.user!.id, String(req.params.id));
     const updates: string[] = [];
     const params: unknown[] = [];
     if (req.body?.title !== undefined) {
@@ -272,7 +272,7 @@ chatRouter.patch('/conversations/:id', requireAuth, requireCsrf, async (req, res
 
 chatRouter.delete('/conversations/:id', requireAuth, requireCsrf, async (req, res, next) => {
   try {
-    const conversation = await ownedConversation(req.user!.id, req.params.id);
+    const conversation = await ownedConversation(req.user!.id, String(req.params.id));
     await run(`DELETE FROM messages WHERE conversation_id = ? AND user_id = ?`, [conversation.id, req.user!.id]);
     await run(`DELETE FROM conversations WHERE id = ? AND user_id = ?`, [conversation.id, req.user!.id]);
     res.json({ ok: true });
@@ -283,7 +283,7 @@ chatRouter.delete('/conversations/:id', requireAuth, requireCsrf, async (req, re
 
 chatRouter.delete('/conversations/:id/messages', requireAuth, requireCsrf, async (req, res, next) => {
   try {
-    const conversation = await ownedConversation(req.user!.id, req.params.id);
+    const conversation = await ownedConversation(req.user!.id, String(req.params.id));
     await run(`DELETE FROM messages WHERE conversation_id = ? AND user_id = ?`, [conversation.id, req.user!.id]);
     await run(`UPDATE conversations SET title = 'New chat', updated_at = ? WHERE id = ?`, [nowIso(), conversation.id]);
     res.json({ ok: true });

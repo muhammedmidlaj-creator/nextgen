@@ -90,7 +90,7 @@ learningRouter.get('/courses', requireAuth, async (req, res, next) => {
 
 learningRouter.get('/courses/:slug', requireAuth, async (req, res, next) => {
   try {
-    const course = await one<CourseRow>(`SELECT * FROM courses WHERE slug = ? AND published = 1`, [req.params.slug]);
+    const course = await one<CourseRow>(`SELECT * FROM courses WHERE slug = ? AND published = 1`, [String(req.params.slug)]);
     if (!course) {
       throw new HttpError(404, 'course_not_found', 'Course not found.', 'കോഴ്‌സ് കണ്ടെത്തിയില്ല.');
     }
@@ -166,7 +166,7 @@ learningRouter.get('/courses/:slug', requireAuth, async (req, res, next) => {
 
 learningRouter.get('/lessons/:id', requireAuth, async (req, res, next) => {
   try {
-    const lesson = await one<LessonRow>(`SELECT * FROM lessons WHERE id = ? AND published = 1`, [req.params.id]);
+    const lesson = await one<LessonRow>(`SELECT * FROM lessons WHERE id = ? AND published = 1`, [String(req.params.id)]);
     if (!lesson) {
       throw new HttpError(404, 'lesson_not_found', 'Lesson not found.', 'പാഠം കണ്ടെത്തിയില്ല.');
     }
@@ -211,7 +211,7 @@ learningRouter.get('/lessons/:id', requireAuth, async (req, res, next) => {
 
 learningRouter.post('/lessons/:id/complete', requireAuth, requireCsrf, async (req, res, next) => {
   try {
-    const lesson = await one<LessonRow>(`SELECT * FROM lessons WHERE id = ?`, [req.params.id]);
+    const lesson = await one<LessonRow>(`SELECT * FROM lessons WHERE id = ?`, [String(req.params.id)]);
     if (!lesson) {
       throw new HttpError(404, 'lesson_not_found', 'Lesson not found.', 'പാഠം കണ്ടെത്തിയില്ല.');
     }
@@ -298,7 +298,7 @@ learningRouter.get('/progress', requireAuth, async (req, res, next) => {
 
 learningRouter.get('/courses/:slug/quiz', requireAuth, async (req, res, next) => {
   try {
-    const course = await one<CourseRow>(`SELECT * FROM courses WHERE slug = ? AND published = 1`, [req.params.slug]);
+    const course = await one<CourseRow>(`SELECT * FROM courses WHERE slug = ? AND published = 1`, [String(req.params.slug)]);
     if (!course) {
       throw new HttpError(404, 'course_not_found', 'Course not found.', 'കോഴ്‌സ് കണ്ടെത്തിയില്ല.');
     }
@@ -338,7 +338,7 @@ learningRouter.get('/courses/:slug/quiz', requireAuth, async (req, res, next) =>
 
 learningRouter.post('/quiz/:id/submit', requireAuth, requireCsrf, async (req, res, next) => {
   try {
-    const quiz = await one<Record<string, any>>(`SELECT * FROM quizzes WHERE id = ?`, [req.params.id]);
+    const quiz = await one<Record<string, any>>(`SELECT * FROM quizzes WHERE id = ?`, [String(req.params.id)]);
     if (!quiz) {
       throw new HttpError(404, 'quiz_not_found', 'Quiz not found.', 'ക്വിസ് കണ്ടെത്തിയില്ല.');
     }
@@ -441,7 +441,7 @@ learningRouter.get('/certificates/:id', requireAuth, async (req, res, next) => {
       `SELECT c.id, c.code, c.score, c.issued_at, co.title_en, co.title_ml, co.level
        FROM certificates c JOIN courses co ON co.id = c.course_id
        WHERE c.id = ? AND c.user_id = ?`,
-      [req.params.id, req.user!.id],
+      [String(req.params.id), req.user!.id],
     );
     if (!row) {
       throw new HttpError(404, 'certificate_not_found', 'Certificate not found.', 'സർട്ടിഫിക്കറ്റ് കണ്ടെത്തിയില്ല.');

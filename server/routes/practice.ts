@@ -83,7 +83,7 @@ practiceRouter.get('/ctf/challenges', requireAuth, async (req, res, next) => {
 practiceRouter.get('/ctf/challenges/:slug', requireAuth, async (req, res, next) => {
   try {
     const userId = req.user!.id;
-    const row = await loadChallenge(req.params.slug);
+    const row = await loadChallenge(String(req.params.slug));
     const solvedRow = await one<{ id: string }>(
       `SELECT id FROM ctf_submissions WHERE user_id = ? AND challenge_id = ? AND correct = 1`,
       [userId, row.id],
@@ -131,7 +131,7 @@ practiceRouter.get('/ctf/challenges/:slug', requireAuth, async (req, res, next) 
 practiceRouter.post('/ctf/challenges/:slug/hint', requireAuth, requireCsrf, async (req, res, next) => {
   try {
     const userId = req.user!.id;
-    const row = await loadChallenge(req.params.slug);
+    const row = await loadChallenge(String(req.params.slug));
     const hints = parseJson<HintRow[]>(row.hints, []);
     const index = toInt(req.body?.index, -1);
     if (index < 0 || index >= hints.length) {
@@ -156,7 +156,7 @@ practiceRouter.post('/ctf/challenges/:slug/hint', requireAuth, requireCsrf, asyn
 practiceRouter.post('/ctf/challenges/:slug/submit', requireAuth, requireCsrf, async (req, res, next) => {
   try {
     const userId = req.user!.id;
-    const row = await loadChallenge(req.params.slug);
+    const row = await loadChallenge(String(req.params.slug));
     const flag = str(req.body?.flag, 200).trim();
     if (!flag) {
       throw badRequest('flag_required', 'Enter a flag to submit.', 'സമർപ്പിക്കാൻ ഒരു ഫ്ലാഗ് നൽകുക.');
@@ -235,7 +235,7 @@ practiceRouter.get('/ctf/leaderboard', requireAuth, async (req, res, next) => {
 
 const MAX_CODE = 60_000;
 
-practiceRouter.post('/tools/analyze', requireAuth, requireCsrf, userRateLimit('analyze', 20, 60_000), async (req, res, next) => {
+practiceRouter.post('/tools/analyze', requireAuth, requireCsrf, userRateLimit({ name: 'analyze', limit: 20, windowMs: 60_000 }), async (req, res, next) => {
   try {
     const code = typeof req.body?.code === 'string' ? req.body.code : '';
     if (!code.trim()) {
@@ -298,7 +298,7 @@ practiceRouter.get('/tools/reviews', requireAuth, async (req, res, next) => {
 
 practiceRouter.get('/tools/reviews/:id', requireAuth, async (req, res, next) => {
   try {
-    const row = await one<Record<string, any>>(`SELECT * FROM code_reviews WHERE id = ? AND user_id = ?`, [req.params.id, req.user!.id]);
+    const row = await one<Record<string, any>>(`SELECT * FROM code_reviews WHERE id = ? AND user_id = ?`, [String(req.params.id), req.user!.id]);
     if (!row) {
       throw new HttpError(404, 'review_not_found', 'Review not found.', 'റിവ്യൂ കണ്ടെത്തിയില്ല.');
     }

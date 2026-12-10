@@ -128,7 +128,7 @@ adminRouter.get('/admin/users', requireAuth, requireRole('admin'), async (req, r
 
 adminRouter.patch('/admin/users/:id', requireAuth, requireRole('admin'), requireCsrf, async (req, res, next) => {
   try {
-    const targetId = req.params.id;
+    const targetId = String(req.params.id);
     const target = await one<Record<string, any>>(`SELECT * FROM users WHERE id = ?`, [targetId]);
     if (!target) {
       throw new HttpError(404, 'user_not_found', 'User not found.', 'ഉപയോക്താവിനെ കണ്ടെത്തിയില്ല.');
@@ -182,7 +182,7 @@ adminRouter.patch('/admin/users/:id', requireAuth, requireRole('admin'), require
 
 adminRouter.post('/admin/users/:id/reset-password', requireAuth, requireRole('admin'), requireCsrf, async (req, res, next) => {
   try {
-    const targetId = req.params.id;
+    const targetId = String(req.params.id);
     const target = await one<Record<string, any>>(`SELECT id, email, role FROM users WHERE id = ?`, [targetId]);
     if (!target) {
       throw new HttpError(404, 'user_not_found', 'User not found.', 'ഉപയോക്താവിനെ കണ്ടെത്തിയില്ല.');
@@ -406,16 +406,16 @@ adminRouter.get('/admin/content', requireAuth, requireRole('admin'), async (req,
 
 adminRouter.patch('/admin/content/:kind/:id', requireAuth, requireRole('admin'), requireCsrf, async (req, res, next) => {
   try {
-    const kind = oneOf(req.params.kind, ['course', 'lesson', 'challenge'] as const, 'course');
+    const kind = oneOf(String(req.params.kind), ['course', 'lesson', 'challenge'] as const, 'course');
     const table = kind === 'course' ? 'courses' : kind === 'lesson' ? 'lessons' : 'ctf_challenges';
     const published = req.body?.published ? 1 : 0;
-    await run(`UPDATE ${table} SET published = ?, updated_at = ? WHERE id = ?`, [published, nowIso(), req.params.id]);
+    await run(`UPDATE ${table} SET published = ?, updated_at = ? WHERE id = ?`, [published, nowIso(), String(req.params.id)]);
     await audit({
       actorId: req.user!.id,
       actorEmail: req.user!.email,
       action: 'admin.content_published',
       targetType: kind,
-      targetId: req.params.id,
+      targetId: String(req.params.id),
       meta: { published },
       ip: clientIp(req),
     });
@@ -448,7 +448,7 @@ adminRouter.get('/admin/backup', requireAuth, requireRole('owner'), async (req, 
   }
 });
 
-adminRouter.post('/admin/restore', requireAuth, requireRole('owner'), requireCsrf, userRateLimit('restore', 3, 60_000), async (req, res, next) => {
+adminRouter.post('/admin/restore', requireAuth, requireRole('owner'), requireCsrf, userRateLimit({ name: 'restore', limit: 3, windowMs: 60_000 }), async (req, res, next) => {
   try {
     const payload = req.body?.tables;
     if (!payload || typeof payload !== 'object') {

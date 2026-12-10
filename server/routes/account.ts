@@ -140,7 +140,7 @@ accountRouter.post('/account/memory', requireAuth, requireCsrf, async (req, res,
 
 accountRouter.delete('/account/memory/:id', requireAuth, requireCsrf, async (req, res, next) => {
   try {
-    await run(`DELETE FROM user_memory WHERE id = ? AND user_id = ?`, [req.params.id, req.user!.id]);
+    await run(`DELETE FROM user_memory WHERE id = ? AND user_id = ?`, [String(req.params.id), req.user!.id]);
     res.json({ ok: true });
   } catch (error) {
     next(error);
