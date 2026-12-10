@@ -134,7 +134,7 @@ learningRouter.get('/courses/:slug', requireAuth, async (req, res, next) => {
         titleEn: String(m.title_en),
         titleMl: String(m.title_ml),
         summaryEn: str(m.summary_en, 400),
-        summaryMl: str(m.summary_m l, 400),
+        summaryMl: str(m.summary_ml, 400),
         lessons: lessons
           .filter((l) => l.module_id === m.id)
           .map((l) => ({
